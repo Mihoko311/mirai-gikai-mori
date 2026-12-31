@@ -32,4 +32,19 @@ test("every record has an official source URL and worded result", () => {
     assert.ok(q.topics.length >= 1);
   }
   assert.equal(new Set(seed.bills.map((b) => b.id)).size, seed.bills.length);
+  // 一般質問の sort_order は会期ごとに 1 から連番（欠けると投入時に失敗する）
+  const bySession = new Map();
+  for (const q of seed.general_questions) {
+    if (!bySession.has(q.session_id)) bySession.set(q.session_id, []);
+    bySession.get(q.session_id).push(q.sort_order);
+  }
+  for (const orders of bySession.values()) {
+    assert.deepEqual(
+      [...orders].sort((a, b) => a - b),
+      orders.map((_, i) => i + 1),
+    );
+  }
+  // 詳細版は議案ごとに最大1件
+  const detailed = seed.bill_contents.filter((c) => c.level === "detailed");
+  assert.equal(new Set(detailed.map((c) => c.bill_id)).size, detailed.length);
 });
